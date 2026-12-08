@@ -90,7 +90,7 @@ function syncSidebarToggle(){const guestMode=document.body.classList.contains('g
 function toggleSidebar(){if(window.matchMedia('(max-width: 760px)').matches){$('#sidebar').classList.toggle('open')}else{const collapsed=document.body.classList.toggle('sidebar-collapsed');localStorage.setItem('smartstore_sidebarCollapsed',String(collapsed))}syncSidebarToggle()}
 function showSignIn(message=''){guestCatalogMode=false;document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=false;$('#authError').textContent=message;$('#adminPassword').value='';$('#adminLoginSubmit').disabled=!window.supabaseClient;syncSidebarToggle()}
 function showCloudStatus(error){guestCatalogMode=false;document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#authScreen').hidden=true;$('#cloudStatusScreen').hidden=false;$('#cloudStatusTitle').textContent=error?'Data toko belum bisa dimuat':'Menghubungkan data toko';$('#cloudStatusMessage').textContent=error?`Supabase: ${describeError(error)}. Periksa setup di README, lalu coba lagi.`:'Memuat data tersimpan dari Supabase...';$('#retryCloudLoadButton').hidden=!error;syncSidebarToggle()}
-function setActivePage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#pageCrumb').textContent=({dashboard:'Dashboard',products:'Data Produk',inventory:'Inventaris',pos:'Kasir / POS',transactions:'Transaksi',reports:'Laporan',profile:'Profil & Pengaturan',store:'Lihat Toko'})[name]||name;$('#sidebar').classList.remove('open');syncSidebarToggle();renderAll();if(name==='profile'){renderProfile();if(authSession?.user)refreshProfileAvatar(authSession.user)}window.scrollTo(0,0)}
+function setActivePage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#pageCrumb').textContent=({dashboard:'Dashboard',alerts:'Peringatan',products:'Data Produk',inventory:'Inventaris',pos:'Kasir / POS',transactions:'Transaksi',reports:'Laporan',profile:'Profil & Pengaturan',store:'Lihat Toko'})[name]||name;$('#sidebar').classList.remove('open');syncSidebarToggle();renderAll();if(name==='profile'){renderProfile();if(authSession?.user)refreshProfileAvatar(authSession.user)}window.scrollTo(0,0)}
 function showPage(name){if(!authSession&&name!=='store'){showSignIn();return}if(authSession&&(!cloudStoreReady||cloudStoreOwnerId!==authSession.user.id)){showCloudStatus();return}if(!authSession){guestCatalogMode=true;document.body.classList.add('guest-mode')}else{guestCatalogMode=false;document.body.classList.remove('guest-mode')}$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=true;$('#appShell').hidden=false;setActivePage(name)}
 function loadStoreData(user){
   if(cloudStoreReady&&cloudStoreOwnerId===user.id){showPage('dashboard');return Promise.resolve()}
@@ -174,7 +174,83 @@ async function uploadProfileAvatar(event){const input=event.currentTarget,file=i
 async function removeProfileAvatar(){const user=authSession?.user,path=user?.user_metadata?.avatar_path;if(!user||!path)return;const button=$('#removeAvatarButton');button.disabled=true;setAvatarMessage('Menghapus foto...');try{const {data,error}=await window.supabaseClient.auth.updateUser({data:{...user.user_metadata,avatar_path:null}});if(error)throw error;if(!data.user)throw new Error('Supabase tidak mengembalikan profil yang diperbarui.');authSession={...authSession,user:data.user};renderProfile();await refreshProfileAvatar(data.user,true);const {error:removeError}=await window.supabaseClient.storage.from('avatars').remove([path]);if(removeError){setAvatarMessage(`Foto dihapus dari profil, tetapi file lama gagal dibersihkan: ${removeError.message}`,true);return}setAvatarMessage('Foto profil berhasil dihapus.')}catch(error){setAvatarMessage(`Foto gagal dihapus: ${describeError(error)}`,true)}finally{button.disabled=false}}
 async function saveProfile(event){event.preventDefault();const button=$('#saveProfileButton'),message=$('#profileSaveMessage'),formData=new FormData(event.currentTarget);button.disabled=true;button.textContent='Menyimpan...';message.textContent='';message.classList.remove('is-error');try{const {data,error}=await window.supabaseClient.auth.updateUser({data:{...authSession.user.user_metadata,full_name:String(formData.get('full_name')).trim(),phone:String(formData.get('phone')).trim(),store_name:String(formData.get('store_name')).trim()}});if(error){message.textContent=`Profil gagal disimpan: ${error.message}`;message.classList.add('is-error');return}if(!data.user){message.textContent='Supabase tidak mengembalikan profil yang diperbarui.';message.classList.add('is-error');return}authSession={...authSession,user:data.user};renderProfile();message.textContent='Profil berhasil disimpan.'}catch(error){message.textContent=`Profil gagal disimpan: ${error instanceof Error?error.message:'Kesalahan tidak diketahui.'}`;message.classList.add('is-error')}finally{button.disabled=false;button.textContent='Simpan profil'}}
 async function updatePassword(event){event.preventDefault();const form=event.currentTarget,data=new FormData(form),password=String(data.get('new_password')),confirmation=String(data.get('confirm_password')),button=$('#savePasswordButton'),message=$('#passwordSaveMessage');message.textContent='';message.classList.remove('is-error');if(password!==confirmation){message.textContent='Kata sandi tidak cocok.';message.classList.add('is-error');return}button.disabled=true;button.textContent='Memperbarui...';try{const {error}=await window.supabaseClient.auth.updateUser({password});if(error){message.textContent=`Kata sandi gagal diperbarui: ${error.message}`;message.classList.add('is-error');return}form.reset();message.textContent='Kata sandi berhasil diperbarui.'}catch(error){message.textContent=`Kata sandi gagal diperbarui: ${error instanceof Error?error.message:'Kesalahan tidak diketahui.'}`;message.classList.add('is-error')}finally{button.disabled=false;button.textContent='Perbarui kata sandi'}}
-function renderDashboard(){const sales=transactions.filter(t=>t.date===today());const revenue=sales.reduce((s,t)=>s+t.total,0),profit=sales.reduce((s,t)=>s+t.profit,0);$('#statProducts').textContent=products.length;$('#statStock').textContent=products.reduce((s,p)=>s+p.stock,0).toLocaleString('id-ID');$('#statSales').textContent=rupiah(revenue);$('#statProfit').textContent=rupiah(profit);$('#statTransactions').textContent=sales.length+' transaksi hari ini';const recent=[...transactions].reverse().slice(0,5);$('#recentTransactions').innerHTML=recent.length?table(['NO. TRANSAKSI','TANGGAL','ITEM','TOTAL'],recent.map(t=>[`<b class="product-name">${t.id}</b>`,dateLabel(t.date),t.items.reduce((s,i)=>s+i.qty,0)+' item',`<b>${rupiah(t.total)}</b>`])):empty('Belum ada transaksi.');const low=products.filter(p=>p.stock<=p.min),exp=products.filter(p=>p.expiry&&daysUntil(p.expiry)<=30);const alerts=[...low.map(p=>({icon:'⚠',title:p.name,desc:`Stok tersisa ${p.stock} unit · batas minimum ${p.min}`})),...exp.map(p=>({icon:'◷',title:p.name,desc:`Kedaluwarsa ${dateLabel(p.expiry)}`}))];$('#alertCount').textContent=alerts.length;$('#alertsList').innerHTML=alerts.length?alerts.slice(0,6).map(a=>`<div class="alert-item"><span class="alert-symbol">${a.icon}</span><div><strong>${a.title}</strong><small>${a.desc}</small></div></div>`).join(''):empty('Tidak ada peringatan. Kondisi stok aman!')}
+function getInventoryAlerts(){
+  const alerts=[];
+  products.forEach(product=>{
+    const stock=Number(product.stock)||0,minimum=Number(product.min)||0;
+    if(stock<=minimum)alerts.push({
+      type:'stock',
+      severity:stock<=0?'critical':'warning',
+      label:stock<=0?'Stok habis':'Stok menipis',
+      title:product.name,
+      description:stock<=0?`Stok habis · batas minimum ${minimum} unit`:`Tersisa ${stock} unit · batas minimum ${minimum} unit`
+    });
+    if(product.expiry){
+      const days=daysUntil(product.expiry);
+      if(days<=30)alerts.push({
+        type:'expiry',
+        severity:days<=0?'critical':'warning',
+        label:days<0?'Sudah kedaluwarsa':days===0?'Kedaluwarsa hari ini':'Segera kedaluwarsa',
+        title:product.name,
+        description:days<0?`Kedaluwarsa ${dateLabel(product.expiry)} · ${Math.abs(days)} hari lalu`:days===0?`Kedaluwarsa hari ini · ${dateLabel(product.expiry)}`:`Kedaluwarsa dalam ${days} hari · ${dateLabel(product.expiry)}`,
+        days
+      });
+    }
+  });
+  return alerts;
+}
+function renderAlerts(){
+  const alerts=getInventoryAlerts(),stockAlerts=alerts.filter(alert=>alert.type==='stock'),expiryAlerts=alerts.filter(alert=>alert.type==='expiry');
+  const expiring=expiryAlerts.filter(alert=>alert.days>0),expired=expiryAlerts.filter(alert=>alert.days<=0);
+  const badge=$('#notificationBadge'),button=$('#notificationButton'),list=$('#alertsPageList');
+  badge.hidden=alerts.length===0;
+  badge.textContent=alerts.length>99?'99+':String(alerts.length);
+  button.setAttribute('aria-label',alerts.length?`Lihat peringatan, ${alerts.length} item`:'Lihat peringatan, tidak ada peringatan');
+  $('#alertSummary').textContent=alerts.length?`${alerts.length} hal perlu diperiksa pada inventaris.`:'Semua stok dan tanggal kedaluwarsa dalam kondisi aman.';
+  $('#lowStockAlertCount').textContent=stockAlerts.length;
+  $('#expiringAlertCount').textContent=expiring.length;
+  $('#expiredAlertCount').textContent=expired.length;
+  list.replaceChildren();
+  if(!alerts.length){
+    const emptyState=document.createElement('div');
+    emptyState.className='alerts-empty';
+    const mark=document.createElement('span');
+    mark.className='alerts-empty-mark';
+    mark.setAttribute('aria-hidden','true');
+    mark.textContent='✓';
+    const message=document.createElement('p');
+    message.textContent='Tidak ada peringatan untuk saat ini.';
+    emptyState.append(mark,message);
+    list.append(emptyState);
+    return;
+  }
+  alerts.forEach(alert=>{
+    const item=document.createElement('article');
+    item.className=`inventory-alert is-${alert.severity}`;
+    const mark=document.createElement('span');
+    mark.className='inventory-alert-mark';
+    mark.setAttribute('aria-hidden','true');
+    mark.textContent=alert.type==='stock'?'!':'◷';
+    const content=document.createElement('div');
+    content.className='inventory-alert-content';
+    const label=document.createElement('span');
+    label.className='inventory-alert-label';
+    label.textContent=alert.label;
+    const title=document.createElement('h2');
+    title.textContent=alert.title;
+    const description=document.createElement('p');
+    description.textContent=alert.description;
+    content.append(label,title,description);
+    const action=document.createElement('button');
+    action.className='action-btn';
+    action.type='button';
+    action.dataset.goto='inventory';
+    action.textContent='Lihat inventaris';
+    item.append(mark,content,action);
+    list.append(item);
+  });
+}
+function renderDashboard(){const sales=transactions.filter(t=>t.date===today());const revenue=sales.reduce((s,t)=>s+t.total,0),profit=sales.reduce((s,t)=>s+t.profit,0);$('#statProducts').textContent=products.length;$('#statStock').textContent=products.reduce((s,p)=>s+p.stock,0).toLocaleString('id-ID');$('#statSales').textContent=rupiah(revenue);$('#statProfit').textContent=rupiah(profit);$('#statTransactions').textContent=sales.length+' transaksi hari ini';const recent=[...transactions].reverse().slice(0,5);$('#recentTransactions').innerHTML=recent.length?table(['NO. TRANSAKSI','TANGGAL','ITEM','TOTAL'],recent.map(t=>[`<b class="product-name">${t.id}</b>`,dateLabel(t.date),t.items.reduce((s,i)=>s+i.qty,0)+' item',`<b>${rupiah(t.total)}</b>`])):empty('Belum ada transaksi.')}
 function table(headers,rows){return `<table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function renderProducts(){const q=($('#productSearch')?.value||'').toLowerCase(),cat=$('#categoryFilter')?.value||'all';const cats=[...new Set(products.map(p=>p.category))];$('#categoryFilter').innerHTML='<option value="all">Semua kategori</option>'+cats.map(c=>`<option ${cat===c?'selected':''}>${c}</option>`).join('');const list=products.filter(p=>(p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q))&&(cat==='all'||p.category===cat));$('#productsTable').innerHTML=list.length?table(['PRODUK','KATEGORI','HARGA BELI','HARGA JUAL','STOK','STATUS','AKSI'],list.map(p=>[`<span class="product-name">${p.emoji} ${p.name}</span><span class="sub-cell">${p.code}</span>`,p.category,rupiah(p.buy),rupiah(p.sell),p.stock,statusStock(p),`<button class="action-btn" data-edit="${p.id}">Edit</button> <button class="action-btn" data-delete="${p.id}">Hapus</button>`])):empty('Produk tidak ditemukan.')}
 function renderInventory(){const low=products.filter(p=>p.stock<=p.min),exp=products.filter(p=>p.expiry&&daysUntil(p.expiry)<=30);$('#lowStockCount').textContent=low.length;$('#expiringCount').textContent=exp.length;$('#movementCount').textContent=movements.length;const ms=[...movements].reverse();$('#movementsTable').innerHTML=ms.length?table(['TANGGAL','PRODUK','JENIS','JUMLAH','KETERANGAN'],ms.map(m=>[dateLabel(m.date),productById(m.productId)?.name||'Produk dihapus',m.type==='in'?'<span class="badge badge-green">Barang masuk</span>':'<span class="badge badge-orange">Barang keluar</span>',m.qty,m.note||'-'])):empty('Belum ada pergerakan stok.');$('#expiryTable').innerHTML=products.filter(p=>p.expiry).length?table(['PRODUK','STOK','TANGGAL EXPIRED','STATUS'],products.filter(p=>p.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry)).map(p=>[p.name,p.stock,dateLabel(p.expiry),daysUntil(p.expiry)<0?'<span class="badge badge-red">Expired</span>':daysUntil(p.expiry)<=30?'<span class="badge badge-orange">Segera expired</span>':'<span class="badge badge-green">Aman</span>'])):empty('Belum ada data expired.')}
@@ -232,7 +308,7 @@ function renderSalesGrowthChart(){
  const markers=points.map((point,index)=>`<circle class="growth-point" cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3.5"><title>${dates[index]}: ${rupiah(dailyRevenue[index])}</title></circle>`).join('');
  container.innerHTML=`<svg class="growth-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Pendapatan harian selama 7 hari terakhir"><defs><linearGradient id="growthArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#b45738" stop-opacity=".2"></stop><stop offset="100%" stop-color="#b45738" stop-opacity="0"></stop></linearGradient></defs>${grid}<path class="growth-area" d="${areaPath}"></path><path class="growth-line" d="${linePath}"></path>${markers}${labels}</svg>`;
 }
-function renderAll(){renderDashboard();renderSalesGrowthChart();renderProducts();renderInventory();renderPos();renderTransactions();renderReports();renderStore()}
+function renderAll(){renderDashboard();renderAlerts();renderSalesGrowthChart();renderProducts();renderInventory();renderPos();renderTransactions();renderReports();renderStore()}
 function openModal(title,html,onSubmit){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;$('#modalBackdrop').classList.add('show');$('#modalForm')?.addEventListener('submit',e=>{e.preventDefault();onSubmit(new FormData(e.target))})}
 function closeModal(){$('#modalBackdrop').classList.remove('show')}
 function productForm(p={}){openModal(p.id?'Edit Produk':'Tambah Produk',`<form id="modalForm"><div class="form-grid"><div class="form-field"><label>Kode Produk</label><input class="input" name="code" required value="${p.code||'BR'+String(Date.now()).slice(-4)}"></div><div class="form-field"><label>Nama Produk</label><input class="input" name="name" required value="${p.name||''}"></div><div class="form-field"><label>Kategori</label><input class="input" name="category" required value="${p.category||''}" placeholder="Contoh: Makanan"></div><div class="form-field"><label>Ikon / Emoji</label><input class="input" name="emoji" value="${p.emoji||'📦'}"></div><div class="form-field"><label>Harga Modal</label><input class="input" type="number" min="0" name="buy" required value="${p.buy??''}"></div><div class="form-field"><label>Harga Jual</label><input class="input" type="number" min="0" name="sell" required value="${p.sell??''}"></div><div class="form-field"><label>Stok Awal</label><input class="input" type="number" min="0" name="stock" required value="${p.stock??0}" ${p.id?'disabled':''}></div><div class="form-field"><label>Batas Minimum Stok</label><input class="input" type="number" min="0" name="min" value="${p.min??5}"></div><div class="form-field full"><label>Tanggal Expired (opsional)</label><input class="input" type="date" name="expiry" value="${p.expiry||''}"></div></div><div class="modal-actions"><button type="button" class="btn btn-secondary" id="cancelModal">Batal</button><button class="btn btn-primary">Simpan Produk</button></div></form>`,async fd=>{const data=Object.fromEntries(fd);const item={...p,...data,id:p.id||Date.now(),buy:Number(data.buy),sell:Number(data.sell),stock:p.id?p.stock:Number(data.stock),min:Number(data.min)};if(p.id)products=products.map(x=>x.id===p.id?item:x);else{products.push(item);if(item.stock)movements.push({date:today(),productId:item.id,type:'in',qty:item.stock,note:'Stok awal produk'})}if(!await save())return;closeModal();renderAll();toast('Data produk berhasil disimpan.')});$('#cancelModal').onclick=closeModal}
@@ -318,7 +394,7 @@ function bindEvents(){
   $('#mobileMenu').onclick=toggleSidebar;
   window.addEventListener('resize',syncSidebarToggle);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&authSession?.user)refreshProfileAvatar(authSession.user)});
-  $('#notificationButton').onclick=()=>{showPage('dashboard');$('#alertsList').scrollIntoView({behavior:'smooth',block:'center'})};
+  $('#notificationButton').onclick=()=>showPage('alerts');
   $('#adminLoginForm').addEventListener('submit',handleAdminLogin);
   $('#openGuestCatalog').onclick=()=>showPage('store');
   $('#adminLoginFromCatalog').onclick=()=>showSignIn();

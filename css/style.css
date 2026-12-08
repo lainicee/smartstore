@@ -244,7 +244,7 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
 .top-avatar { width: 32px; height: 32px; color: var(--chocolate); background: #e3d3bd; font-size: 12px; }
 .profile-trigger { padding: 0; border: 0; cursor: pointer; }
 .profile-trigger:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
-.icon-button, .mobile-menu {
+.notification-button, .mobile-menu {
   display: grid;
   width: 36px;
   height: 36px;
@@ -255,6 +255,12 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
   background: var(--surface);
   font-size: 17px;
 }
+.notification-button { position: relative; flex: 0 0 auto; padding: 0; }
+.notification-button:hover { border-color: var(--terracotta); color: var(--terracotta-dark); }
+.notification-button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+.notification-mark { display: grid; width: 19px; height: 19px; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font: 700 13px/1 'DM Sans', sans-serif; }
+.notification-badge { position: absolute; top: -5px; right: -5px; display: grid; min-width: 17px; height: 17px; place-items: center; padding: 0 4px; border: 2px solid var(--paper); border-radius: 20px; color: #fff9ee; background: var(--red); font-size: 8px; font-weight: 700; line-height: 1; }
+.notification-badge[hidden] { display: none; }
 .mobile-menu { display: grid; flex: 0 0 auto; margin-right: 14px; }
 .mobile-menu:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
 
@@ -350,7 +356,7 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
 }
 .stat-card > small { color: #978675; font-size: 10px; }
 
-.dashboard-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 28px; margin-bottom: 23px; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-bottom: 23px; }
 .panel {
   min-width: 0;
   margin-bottom: 22px;
@@ -408,13 +414,24 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
 .action-btn { padding: 6px 9px; border: 1px solid #ded2c2; border-radius: 4px; color: var(--chocolate-light); background: var(--surface); font-size: 9px; font-weight: 600; }
 .action-btn:hover { border-color: var(--terracotta); color: var(--terracotta); }
 
-.alerts-list { display: grid; gap: 0; }
-.alert-item { display: flex; gap: 11px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid #e6dccd; }
-.alert-item:last-child { border-bottom: 0; }
-.alert-symbol { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #946433; background: #efe3d0; }
-.alert-item strong { display: block; color: var(--chocolate); font-size: 11px; }
-.alert-item small { display: block; margin-top: 3px; color: #8d7b69; font-size: 9px; }
-.alert-count { padding: 4px 8px; border-radius: 20px; color: #963f2b; background: #f0ddd2; font-size: 10px; font-weight: 700; }
+.alert-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.alert-summary-card { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+.alert-summary-card span { color: var(--muted); font-size: 11px; font-weight: 600; }
+.alert-summary-card strong { color: var(--chocolate); font: 600 26px/1 'Fraunces', Georgia, serif; }
+.alerts-page-list { display: grid; gap: 10px; }
+.inventory-alert { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); box-shadow: 0 5px 16px rgba(57, 40, 31, .035); }
+.inventory-alert.is-warning { border-left: 3px solid var(--gold); }
+.inventory-alert.is-critical { border-left: 3px solid var(--red); }
+.inventory-alert-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; color: #98672e; background: #f1e4ce; font-size: 16px; font-weight: 700; }
+.inventory-alert.is-critical .inventory-alert-mark { color: var(--red); background: #f1ded6; }
+.inventory-alert-content { min-width: 0; }
+.inventory-alert-label { display: block; margin-bottom: 3px; color: #98672e; font-size: 9px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; }
+.inventory-alert.is-critical .inventory-alert-label { color: var(--red); }
+.inventory-alert-content h2 { margin: 0; color: var(--chocolate); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.inventory-alert-content p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+.alerts-empty { display: grid; min-height: 200px; place-content: center; justify-items: center; padding: 28px; border: 1px dashed #cdbda8; border-radius: 5px; background: rgba(255, 252, 245, .7); text-align: center; }
+.alerts-empty-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; color: var(--olive); background: #e7eadc; font-size: 20px; font-weight: 700; }
+.alerts-empty p { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 .empty-state { padding: 26px 10px; color: #968574; font-size: 11px; text-align: center; }
 
 .quick-panel {
@@ -639,6 +656,8 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
   .profile-layout { grid-template-columns: 1fr; }
   .profile-avatar-wrap { width: 68px; height: 68px; }
   .profile-signout { margin-top: 19px; }
+  .inventory-alert { grid-template-columns: 36px minmax(0, 1fr); gap: 11px; padding: 14px; }
+  .inventory-alert .action-btn { grid-column: 2; justify-self: start; }
 }
 
 @media (max-width: 430px) {
@@ -657,6 +676,9 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
   .profile-panel { padding: 18px; }
   .report-summary { grid-template-columns: 1fr; }
   .auth-card { padding: 26px 22px; }
+  .alert-summary-grid { gap: 7px; }
+  .alert-summary-card { min-height: 68px; align-items: flex-start; flex-direction: column-reverse; gap: 5px; padding: 11px 9px; }
+  .alert-summary-card span { font-size: 9px; }
 }
 
 @media (hover: none) {

@@ -16,7 +16,7 @@ Prototype frontend untuk sistem manajemen toko kecil. Dibuat menggunakan HTML, C
 - Grafik pendapatan 7 hari terakhir dengan perbandingan terhadap 7 hari sebelumnya.
 - CRUD produk (tambah, edit, hapus).
 - Pencatatan barang masuk dan keluar.
-- Peringatan stok minimum dan tanggal expired.
+- Halaman peringatan khusus dengan jumlah badge untuk stok menipis/habis dan produk yang segera atau sudah kedaluwarsa.
 - Kasir/POS, keranjang, hitung total dan kembalian.
 - Checkout mengurangi stok otomatis dan mencatat transaksi.
 - Pembayaran sebagian dapat dicatat, lalu dilunasi bertahap dari riwayat transaksi; riwayat pembayaran tampil di struk dan sisa tagihan tampil di laporan.

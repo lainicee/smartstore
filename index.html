@@ -69,7 +69,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="mobileMenu" aria-label="Sembunyikan navigasi" aria-controls="sidebar" aria-expanded="true" title="Sembunyikan navigasi">☰</button>
         <div><div class="breadcrumb">SmartStore <span>/</span> <strong id="pageCrumb">Dashboard</strong></div></div>
-        <div class="top-actions"><button class="icon-button" id="notificationButton" title="Lihat peringatan" aria-label="Lihat peringatan">♧</button><button class="top-avatar profile-trigger" id="profileShortcut" data-page="profile" title="Buka profil" aria-label="Buka profil"><span id="topAvatarInitials">A</span><img id="topAvatarImage" alt="" hidden></button></div>
+        <div class="top-actions"><button class="notification-button" id="notificationButton" type="button" title="Lihat peringatan" aria-label="Lihat peringatan"><span class="notification-mark" aria-hidden="true">!</span><span class="notification-badge" id="notificationBadge" aria-live="polite" hidden>0</span></button><button class="top-avatar profile-trigger" id="profileShortcut" data-page="profile" title="Buka profil" aria-label="Buka profil"><span id="topAvatarInitials">A</span><img id="topAvatarImage" alt="" hidden></button></div>
       </header>
 
       <section class="page active" id="page-dashboard">
@@ -94,9 +94,21 @@
         </article>
         <div class="dashboard-grid">
           <article class="panel"><div class="panel-heading"><div><h2>Aktivitas Terbaru</h2></div><button class="text-button" data-goto="transactions">Lihat semua →</button></div><div id="recentTransactions" class="table-wrap"></div></article>
-          <article class="panel"><div class="panel-heading"><div><h2>Perlu Perhatian</h2></div><span class="alert-count" id="alertCount">0</span></div><div id="alertsList" class="alerts-list"></div></article>
         </div>
         <div class="panel quick-panel"><div><h2>Kerjaan hari ini</h2></div><div class="quick-actions"><button class="quick-action" data-goto="products"><span>＋</span>Tambah Produk</button><button class="quick-action" data-goto="inventory"><span>⇄</span>Barang Masuk</button><button class="quick-action" data-goto="pos"><span>▣</span>Buka Kasir</button><button class="quick-action" data-goto="store"><span>⌂</span>Lihat Katalog</button></div></div>
+      </section>
+
+      <section class="page" id="page-alerts">
+        <div class="page-heading alert-page-heading">
+          <div><p class="eyebrow">STOK &amp; KEDALUWARSA</p><h1>Peringatan</h1><p class="muted" id="alertSummary">Memeriksa kondisi inventaris...</p></div>
+          <button class="btn btn-secondary" data-goto="inventory">Kelola inventaris →</button>
+        </div>
+        <div class="alert-summary-grid">
+          <article class="alert-summary-card"><span>Stok menipis</span><strong id="lowStockAlertCount">0</strong></article>
+          <article class="alert-summary-card"><span>Segera kedaluwarsa</span><strong id="expiringAlertCount">0</strong></article>
+          <article class="alert-summary-card"><span>Sudah kedaluwarsa</span><strong id="expiredAlertCount">0</strong></article>
+        </div>
+        <div class="alerts-page-list" id="alertsPageList" aria-live="polite"></div>
       </section>
 
       <section class="page" id="page-products">
