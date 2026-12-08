@@ -455,6 +455,14 @@ body.sidebar-collapsed .main-area { margin-left: 0; }
 .growth-line { fill: none; stroke: var(--terracotta); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
 .growth-area { fill: url(#growthArea); }
 .growth-point { fill: var(--surface); stroke: var(--terracotta); stroke-width: 2; }
+.growth-santa { filter: drop-shadow(0 2px 3px rgba(35,66,55,.14)); }
+.growth-santa-shadow { fill: var(--surface); stroke: #dfdfe0; stroke-width: 1; }
+.growth-santa-face { fill: #f4cdb0; stroke: #e9ae96; stroke-width: .7; }
+.growth-santa-beard { fill: #fffdf7; stroke: #e8e4d7; stroke-width: .7; stroke-linejoin: round; }
+.growth-santa-hat { fill: #c95d58; stroke: #a94643; stroke-width: .7; stroke-linejoin: round; }
+.growth-santa-pom { fill: #fffdf7; stroke: #e8e4d7; stroke-width: .7; }
+.growth-santa-eye { fill: #17352b; }
+.growth-santa-nose { fill: #de9b88; }
 .sales-growth-empty { margin: -2px 0 0; color: var(--muted); font-size: 10px; }
 .text-button { padding: 7px 0; border: 0; color: var(--terracotta); background: transparent; font-size: 10px; font-weight: 700; }
 .text-button:hover { color: var(--terracotta-dark); text-decoration: underline; text-underline-offset: 3px; }

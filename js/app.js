@@ -305,7 +305,20 @@ function renderSalesGrowthChart(){
  const points=dailyRevenue.map((value,index)=>({x:left+plotWidth*index/6,y:top+plotHeight*(1-value/chartMax)})),linePath=points.map((point,index)=>`${index?'L':'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' '),areaPath=`${linePath} L ${points[6].x.toFixed(1)} ${(top+plotHeight).toFixed(1)} L ${points[0].x.toFixed(1)} ${(top+plotHeight).toFixed(1)} Z`;
  const grid=[0,.5,1].map(value=>{const y=top+plotHeight*(1-value);return `<g><line class="growth-grid-line" x1="${left}" y1="${y.toFixed(1)}" x2="${width-right}" y2="${y.toFixed(1)}"></line><text class="growth-axis-label growth-y-label" x="${left-8}" y="${(y+3).toFixed(1)}" text-anchor="end">${growthAxisLabel(chartMax*value)}</text></g>`}).join('');
  const labels=dates.map((date,index)=>{const label=new Date(`${date}T00:00:00`).toLocaleDateString('id-ID',{day:'numeric',month:'short'});return `<text class="growth-axis-label growth-x-label" x="${points[index].x.toFixed(1)}" y="${height-10}" text-anchor="middle">${label}</text>`}).join('');
- const markers=points.map((point,index)=>`<circle class="growth-point" cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3.5"><title>${dates[index]}: ${rupiah(dailyRevenue[index])}</title></circle>`).join('');
+ const markers=points.map((point,index)=>{
+  const x=point.x.toFixed(1),y=point.y.toFixed(1);
+  return `<g class="growth-santa" transform="translate(${x} ${y})" role="img" aria-label="${dates[index]}: ${rupiah(dailyRevenue[index])}">
+   <title>${dates[index]}: ${rupiah(dailyRevenue[index])}</title>
+   <circle class="growth-santa-shadow" cx="0" cy="1" r="11"></circle>
+   <circle class="growth-santa-face" cx="0" cy="3" r="6.5"></circle>
+   <path class="growth-santa-beard" d="M-7 3 C-8 10 -3 14 0 15 C4 14 8 10 7 3 C5 8 3 9 0 10 C-3 9 -5 8 -7 3Z"></path>
+   <path class="growth-santa-hat" d="M-7 0 C-6 -7 3 -10 7 -5 C9 -3 8 1 6 2 L-7 2Z"></path>
+   <circle class="growth-santa-pom" cx="8" cy="-6" r="3"></circle>
+   <circle class="growth-santa-eye" cx="-2.2" cy="2.5" r=".75"></circle>
+   <circle class="growth-santa-eye" cx="2.2" cy="2.5" r=".75"></circle>
+   <circle class="growth-santa-nose" cx="0" cy="5" r="1.35"></circle>
+  </g>`;
+ }).join('');
  container.innerHTML=`<svg class="growth-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Pendapatan harian selama 7 hari terakhir"><defs><linearGradient id="growthArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#b45738" stop-opacity=".2"></stop><stop offset="100%" stop-color="#b45738" stop-opacity="0"></stop></linearGradient></defs>${grid}<path class="growth-area" d="${areaPath}"></path><path class="growth-line" d="${linePath}"></path>${markers}${labels}</svg>`;
 }
 function renderAll(){renderDashboard();renderAlerts();renderSalesGrowthChart();renderProducts();renderInventory();renderPos();renderTransactions();renderReports();renderStore()}
