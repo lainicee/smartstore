@@ -82,7 +82,8 @@ function save(){
 }
 const toast = message => {const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};
 const productById = id => products.find(p=>p.id===Number(id));
-function outstandingBalance(transaction){if(transaction.balanceDue!==undefined){const stored=Number(transaction.balanceDue);return Number.isFinite(stored)?Math.max(0,stored):0}if(transaction.cash===undefined||transaction.cash===null)return 0;const total=Number(transaction.total)||0,received=Number(transaction.cash);return Number.isFinite(received)?Math.max(0,total-received):0}
+function totalPaid(transaction){const total=Math.max(0,Number(transaction.total)||0),received=transaction.cash===undefined||transaction.cash===null?total:Number(transaction.cash),initialPayment=Number.isFinite(received)?Math.min(total,Math.max(0,received)):0,laterPayments=Array.isArray(transaction.payments)?transaction.payments.reduce((sum,payment)=>{const amount=Number(payment.amount);return sum+(Number.isFinite(amount)?Math.max(0,amount):0)},0):0;return Math.min(total,initialPayment+laterPayments)}
+function outstandingBalance(transaction){if(transaction.balanceDue!==undefined){const stored=Number(transaction.balanceDue);return Number.isFinite(stored)?Math.max(0,stored):0}return Math.max(0,(Number(transaction.total)||0)-totalPaid(transaction))}
 const statusStock = p => p.stock<=0?'<span class="badge badge-red">Habis</span>':p.stock<=p.min?'<span class="badge badge-orange">Stok menipis</span>':'<span class="badge badge-green">Tersedia</span>';
 const empty = msg => `<div class="empty-state">${msg}</div>`;
 function syncSidebarToggle(){const guestMode=document.body.classList.contains('guest-mode'),expanded=!guestMode&&(window.matchMedia('(max-width: 760px)').matches?$('#sidebar').classList.contains('open'):!document.body.classList.contains('sidebar-collapsed'));const button=$('#mobileMenu'),sidebar=$('#sidebar');button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',expanded?'Sembunyikan navigasi':'Tampilkan navigasi');button.title=button.getAttribute('aria-label');sidebar.inert=!expanded;sidebar.setAttribute('aria-hidden',String(!expanded))}
@@ -180,7 +181,37 @@ function renderInventory(){const low=products.filter(p=>p.stock<=p.min),exp=prod
 function daysUntil(date){return Math.ceil((new Date(date+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000)}
 function renderPos(){const q=($('#posSearch')?.value||'').toLowerCase();const list=products.filter(p=>p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q));$('#posProducts').innerHTML=list.map(p=>`<button class="pos-product" data-addcart="${p.id}" ${p.stock<=0?'disabled':''}><span class="product-emoji">${p.emoji}</span><strong>${p.name}</strong><small>${p.stock} tersedia · ${p.code}</small><b>${rupiah(p.sell)}</b></button>`).join('')||empty('Produk tidak ditemukan.');renderCart()}
 function renderCart(){const count=cart.reduce((s,i)=>s+i.qty,0),total=cart.reduce((s,i)=>s+i.qty*i.price,0),received=Number($('#cashReceived').value)||0,difference=received-total;$('#cartCount').textContent=count+' item';$('#cartItems').innerHTML=cart.length?cart.map(i=>`<div class="cart-line"><div class="cart-line-info"><strong>${i.name}</strong><small>${rupiah(i.price)} / unit</small></div><div class="qty-control"><button data-cartminus="${i.id}">−</button><span>${i.qty}</span><button data-cartplus="${i.id}">+</button></div><strong>${rupiah(i.qty*i.price)}</strong></div>`).join(''):empty('Keranjang masih kosong.');$('#cartSubtotal').textContent=rupiah(total);$('#cartTotal').textContent=rupiah(total);$('#cashDifferenceLabel').textContent=difference<0?'Kurang bayar':'Kembalian';$('#cashChange').textContent=rupiah(Math.abs(difference));$('#cashChange').classList.toggle('is-shortfall',difference<0)}
-function renderTransactions(){const q=($('#transactionSearch')?.value||'').toLowerCase(),list=[...transactions].reverse().filter(t=>t.id.toLowerCase().includes(q));$('#transactionsTable').innerHTML=list.length?table(['NO. TRANSAKSI','TANGGAL','JUMLAH ITEM','TOTAL','STATUS BAYAR','LABA KOTOR','AKSI'],list.map(t=>{const due=outstandingBalance(t);return[t.id,dateLabel(t.date),t.items.reduce((s,i)=>s+i.qty,0),rupiah(t.total),due?`<span class="badge badge-orange">Belum lunas · ${rupiah(due)}</span>`:'<span class="badge badge-green">Lunas</span>',rupiah(t.profit),`<button class="action-btn" data-receipt="${t.id}">Cetak Nota</button>`]})):empty('Belum ada transaksi.')}
+function renderTransactions(){
+  const q=($('#transactionSearch')?.value||'').toLowerCase(),list=[...transactions].reverse().filter(t=>t.id.toLowerCase().includes(q));
+  $('#transactionsTable').innerHTML=list.length?table(['NO. TRANSAKSI','TANGGAL','JUMLAH ITEM','TOTAL','STATUS BAYAR','LABA KOTOR','AKSI'],list.map(t=>{
+    const due=outstandingBalance(t),actions=[due?`<button class="action-btn" data-collect-payment="${t.id}">Terima Pembayaran</button>`:'',`<button class="action-btn" data-receipt="${t.id}">Cetak Nota</button>`].filter(Boolean).join(' ');
+    return[t.id,dateLabel(t.date),t.items.reduce((s,i)=>s+i.qty,0),rupiah(t.total),due?`<span class="badge badge-orange">Belum lunas · ${rupiah(due)}</span>`:'<span class="badge badge-green">Lunas</span>',rupiah(t.profit),actions];
+  })):empty('Belum ada transaksi.')
+}
+function collectPayment(transactionId){
+  const transaction=transactions.find(item=>item.id===transactionId),due=transaction?outstandingBalance(transaction):0;
+  if(!transaction||due<=0)return toast('Transaksi ini tidak memiliki tagihan tersisa.');
+  openModal('Terima pembayaran',`<form id="modalForm"><p class="muted">Sisa tagihan: <strong>${rupiah(due)}</strong></p><div class="form-field"><label for="paymentAmount">Jumlah pembayaran</label><input class="input" id="paymentAmount" name="amount" type="number" min="1" max="${due}" step="1" required autofocus></div><div class="modal-actions"><button type="button" class="btn btn-secondary" id="cancelModal">Batal</button><button class="btn btn-primary" type="submit">Simpan pembayaran</button></div></form>`,async formData=>{
+    const amount=Number(formData.get('amount')),current=transactions.find(item=>item.id===transactionId),currentDue=current?outstandingBalance(current):0;
+    if(!current||currentDue<=0){closeModal();renderAll();toast('Transaksi ini sudah lunas.');return}
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>currentDue){toast(`Masukkan jumlah dari Rp1 sampai ${rupiah(currentDue)}.`);return}
+    if(!Array.isArray(current.payments))current.payments=[];
+    current.payments.push({amount,date:today(),createdAt:new Date().toISOString()});
+    current.balanceDue=currentDue-amount;
+    const submitButton=$('#modalForm button[type="submit"]');
+    submitButton.disabled=true;
+    try{
+      if(!await save())return;
+      closeModal();
+      renderAll();
+      printReceipt(current);
+      toast(current.balanceDue?'Pembayaran dicatat; tagihan masih tersisa.':'Pembayaran diterima; transaksi lunas.');
+    }finally{
+      submitButton.disabled=false;
+    }
+  });
+  $('#cancelModal').onclick=closeModal;
+}
 function renderReports(){const revenue=transactions.reduce((s,t)=>s+t.total,0),cost=transactions.reduce((s,t)=>s+t.cost,0),profit=revenue-cost,loss=losses.reduce((s,l)=>s+l.amount,0),outstanding=transactions.reduce((sum,t)=>sum+outstandingBalance(t),0),unpaidCount=transactions.filter(t=>outstandingBalance(t)>0).length;$('#reportRevenue').textContent=rupiah(revenue);$('#reportCost').textContent=rupiah(cost);$('#reportProfit').textContent=rupiah(profit);$('#reportLoss').textContent=rupiah(loss);$('#reportSummary').innerHTML=`<div><span>Total Transaksi</span><strong>${transactions.length}</strong></div><div><span>Rata-rata Nilai Transaksi</span><strong>${rupiah(transactions.length?revenue/transactions.length:0)}</strong></div><div><span>Tagihan Belum Lunas</span><strong>${rupiah(outstanding)}</strong></div><div><span>Transaksi Belum Lunas</span><strong>${unpaidCount}</strong></div><div><span>Estimasi Laba Setelah Kerugian</span><strong>${rupiah(profit-loss)}</strong></div><div><span>Produk Terdaftar</span><strong>${products.length} jenis</strong></div>`}
 function renderStore(){const q=($('#storeSearch')?.value||'').toLowerCase();const list=products.filter(p=>p.name.toLowerCase().includes(q));$('#storeProducts').innerHTML=list.map(p=>`<article class="store-card"><div class="product-emoji">${p.emoji}</div><h3>${p.name}</h3><p>${p.category}</p><div class="store-card-bottom"><strong>${rupiah(p.sell)}</strong>${p.stock<=0?'<span class="badge badge-red">Habis</span>':p.stock<=p.min?'<span class="badge badge-orange">Terbatas</span>':'<span class="badge badge-green">Tersedia</span>'}</div></article>`).join('')||empty('Produk tidak ditemukan.')}
 function dateOffsetKey(offset){const date=new Date(`${today()}T00:00:00`);date.setDate(date.getDate()+offset);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
@@ -225,7 +256,8 @@ async function finishCheckout(){
     profit:cart.reduce((sum,item)=>sum+item.qty*(item.price-item.cost),0),
     cash,
     change:Math.max(0,cash-total),
-    balanceDue:Math.max(0,total-cash)
+    balanceDue:Math.max(0,total-cash),
+    payments:[]
   };
   cart.forEach(item=>{const product=productById(item.id);product.stock-=item.qty;movements.push({date:today(),productId:product.id,type:'out',qty:item.qty,note:'Penjualan '+tx.id})});
   transactions.push(tx);
@@ -243,8 +275,8 @@ async function finishCheckout(){
   }
 }
 function printReceipt(tx){
-  const due=outstandingBalance(tx),received=Number(tx.cash)||0,change=Math.max(0,Number(tx.change)||0);
-  $('#receiptArea').innerHTML=`<h2>SMARTSTORE</h2><hr><p>No: ${tx.id}</p><p>Tanggal: ${dateLabel(tx.date)}</p><hr>${tx.items.map(i=>`<div><div>${i.name} x${i.qty}</div><div class="receipt-line"><span>${rupiah(i.price)} / unit</span><b>${rupiah(i.qty*i.price)}</b></div></div>`).join('')}<hr><div class="receipt-line"><b>TOTAL</b><b>${rupiah(tx.total)}</b></div><div class="receipt-line"><span>Uang diterima</span><span>${rupiah(received)}</span></div><div class="receipt-line"><span>Kembalian</span><span>${rupiah(change)}</span></div><div class="receipt-line"><b>Status</b><b>${due?'BELUM LUNAS':'LUNAS'}</b></div>${due?`<div class="receipt-line"><b>Sisa tagihan</b><b>${rupiah(due)}</b></div><p class="receipt-warning">UANG YANG DITERIMA BELUM MENCUKUPI UNTUK MEMBAYAR TOTAL.</p>`:''}<hr><p class="receipt-center">Terima kasih!</p>`;
+  const due=outstandingBalance(tx),received=tx.cash===undefined||tx.cash===null?Number(tx.total)||0:Number(tx.cash)||0,change=Math.max(0,Number(tx.change)||0),payments=Array.isArray(tx.payments)?tx.payments:[],paymentRows=payments.map((payment,index)=>`<div class="receipt-line"><span>Pembayaran lanjutan ${index+1} (${dateLabel(payment.date)})</span><span>${rupiah(payment.amount)}</span></div>`).join('');
+  $('#receiptArea').innerHTML=`<h2>SMARTSTORE</h2><hr><p>No: ${tx.id}</p><p>Tanggal: ${dateLabel(tx.date)}</p><hr>${tx.items.map(i=>`<div><div>${i.name} x${i.qty}</div><div class="receipt-line"><span>${rupiah(i.price)} / unit</span><b>${rupiah(i.qty*i.price)}</b></div></div>`).join('')}<hr><div class="receipt-line"><b>TOTAL TAGIHAN</b><b>${rupiah(tx.total)}</b></div><div class="receipt-line"><span>Uang diterima saat checkout</span><span>${rupiah(received)}</span></div><div class="receipt-line"><span>Kembalian saat checkout</span><span>${rupiah(change)}</span></div>${paymentRows}<div class="receipt-line"><b>Total dibayar</b><b>${rupiah(totalPaid(tx))}</b></div><div class="receipt-line"><b>Status</b><b>${due?'BELUM LUNAS':'LUNAS'}</b></div>${due?`<div class="receipt-line"><b>Sisa tagihan</b><b>${rupiah(due)}</b></div><p class="receipt-warning">PEMBAYARAN BELUM LUNAS. SISA TAGIHAN HARUS DIBAYAR.</p>`:''}<hr><p class="receipt-center">Terima kasih!</p>`;
   window.print();
 }
 function bindEvents(){
@@ -266,6 +298,8 @@ function bindEvents(){
     if(plus){const l=cart.find(i=>i.id===Number(plus.dataset.cartplus)),p=productById(l.id);if(l.qty<p.stock)l.qty++;else toast('Stok tidak mencukupi.');renderCart()}
     const minus=e.target.closest('[data-cartminus]');
     if(minus){const l=cart.find(i=>i.id===Number(minus.dataset.cartminus));l.qty--;if(l.qty<=0)cart=cart.filter(i=>i!==l);renderCart()}
+    const collect=e.target.closest('[data-collect-payment]');
+    if(collect)collectPayment(collect.dataset.collectPayment);
     const receipt=e.target.closest('[data-receipt]');
     if(receipt){const tx=transactions.find(t=>t.id===receipt.dataset.receipt);if(tx)printReceipt(tx)}
   });

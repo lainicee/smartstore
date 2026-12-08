@@ -19,7 +19,7 @@ Prototype frontend untuk sistem manajemen toko kecil. Dibuat menggunakan HTML, C
 - Peringatan stok minimum dan tanggal expired.
 - Kasir/POS, keranjang, hitung total dan kembalian.
 - Checkout mengurangi stok otomatis dan mencatat transaksi.
-- Pembayaran sebagian dapat dicatat; sisa tagihan dan status belum lunas muncul di struk, riwayat, dan laporan.
+- Pembayaran sebagian dapat dicatat, lalu dilunasi bertahap dari riwayat transaksi; riwayat pembayaran tampil di struk dan sisa tagihan tampil di laporan.
 - Cetak nota melalui dialog print browser (bisa Save as PDF).
 - Riwayat transaksi dan cetak ulang nota.
 - Laporan pendapatan, modal, laba kotor, dan kerugian.
