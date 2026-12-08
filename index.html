@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#39281f">
+  <title>SmartStore — Kasir &amp; Stok</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <a class="auth-brand" href="#auth"><span class="brand-mark">S</span><span>smart<span class="brand-light">store</span></span></a>
+      <p class="eyebrow">AREA ADMIN</p>
+      <h1 id="authTitle">Masuk ke toko</h1>
+      <p class="auth-copy">Kelola produk, stok, dan transaksi tokomu.</p>
+      <form id="adminLoginForm">
+        <label for="adminEmail">Email</label>
+        <input class="input" id="adminEmail" name="email" type="email" autocomplete="username" required>
+        <label for="adminPassword">Kata sandi</label>
+        <input class="input" id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+        <p class="auth-error" id="authError" role="alert" aria-live="polite"></p>
+        <button class="btn btn-primary" id="adminLoginSubmit" type="submit">Masuk</button>
+      </form>
+      <button class="auth-link" id="openGuestCatalog" type="button">Lihat katalog toko <span>→</span></button>
+    </div>
+  </section>
+
+  <section class="auth-screen" id="cloudStatusScreen" hidden aria-labelledby="cloudStatusTitle">
+    <div class="auth-card">
+      <a class="auth-brand" href="#auth"><span class="brand-mark">S</span><span>smart<span class="brand-light">store</span></span></a>
+      <p class="eyebrow">DATA TOKO</p>
+      <h1 id="cloudStatusTitle">Menghubungkan data toko</h1>
+      <p class="auth-copy cloud-status-message" id="cloudStatusMessage">Memuat data tersimpan dari Supabase...</p>
+      <div class="cloud-status-actions">
+        <button class="btn btn-primary" id="retryCloudLoadButton" type="button" hidden>Coba lagi</button>
+        <button class="btn btn-secondary" id="signOutDuringSync" type="button">Keluar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#page-dashboard" data-page="dashboard"><span class="brand-mark">S</span><span>smart<span class="brand-light">store</span></span></a>
+      <div class="side-label">TOKO</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-page="products"><span>▤</span> Data Produk</button>
+        <button class="nav-item" data-page="inventory"><span>⇄</span> Inventaris</button>
+        <button class="nav-item" data-page="pos"><span>▣</span> Kasir / POS</button>
+        <button class="nav-item" data-page="transactions"><span>▧</span> Transaksi</button>
+        <button class="nav-item" data-page="reports"><span>▥</span> Laporan</button>
+      </nav>
+      <div class="side-label side-label-bottom">ETALASE</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="store"><span>⌂</span> Lihat Toko</button>
+      </nav>
+      <div class="side-label side-label-bottom">AKUN</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="profile"><span>◉</span> Profil &amp; Pengaturan</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="avatar" id="sidebarAvatar"><span id="sidebarInitials">A</span><img id="sidebarAvatarImage" alt="" hidden></div><div class="admin-identity"><strong id="adminDisplayName">Admin</strong><small id="adminEmailLabel"></small></div><button class="signout-button" id="signOutButton" type="button">Keluar</button></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Sembunyikan navigasi" aria-controls="sidebar" aria-expanded="true" title="Sembunyikan navigasi">☰</button>
+        <div><div class="breadcrumb">SmartStore <span>/</span> <strong id="pageCrumb">Dashboard</strong></div></div>
+        <div class="top-actions"><button class="icon-button" id="notificationButton" title="Lihat peringatan" aria-label="Lihat peringatan">♧</button><button class="top-avatar profile-trigger" id="profileShortcut" data-page="profile" title="Buka profil" aria-label="Buka profil"><span id="topAvatarInitials">A</span><img id="topAvatarImage" alt="" hidden></button></div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="page-heading dashboard-heading"><div><p class="eyebrow">RINGKASAN HARIAN</p><h1>Dashboard</h1></div><button class="btn btn-primary" data-goto="pos">＋ Transaksi baru</button></div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total Produk</span><span class="stat-icon blue">▤</span></div><strong id="statProducts">0</strong><small>Jenis produk terdaftar</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Total Stok</span><span class="stat-icon purple">▦</span></div><strong id="statStock">0</strong><small>Unit barang tersedia</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Penjualan Hari Ini</span><span class="stat-icon green">↗</span></div><strong id="statSales">Rp0</strong><small id="statTransactions">0 transaksi hari ini</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Estimasi Laba Kotor</span><span class="stat-icon orange">◆</span></div><strong id="statProfit">Rp0</strong><small>Dari transaksi hari ini</small></article>
+        </div>
+        <article class="panel sales-growth-panel">
+          <div class="panel-heading sales-growth-heading">
+            <div><h2>Perkembangan Penjualan</h2><p class="muted">Pendapatan harian selama 7 hari terakhir</p></div>
+            <span class="growth-period">7 HARI</span>
+          </div>
+          <div class="growth-metrics">
+            <div><small>Total pendapatan</small><strong id="salesGrowthTotal">Rp0</strong></div>
+            <p class="growth-comparison is-neutral" id="salesGrowthComparison">Belum ada data untuk dibandingkan</p>
+          </div>
+          <div class="sales-growth-chart" id="salesGrowthChart"></div>
+          <p class="sales-growth-empty" id="salesGrowthEmpty" hidden>Belum ada transaksi dalam 7 hari terakhir.</p>
+        </article>
+        <div class="dashboard-grid">
+          <article class="panel"><div class="panel-heading"><div><h2>Aktivitas Terbaru</h2></div><button class="text-button" data-goto="transactions">Lihat semua →</button></div><div id="recentTransactions" class="table-wrap"></div></article>
+          <article class="panel"><div class="panel-heading"><div><h2>Perlu Perhatian</h2></div><span class="alert-count" id="alertCount">0</span></div><div id="alertsList" class="alerts-list"></div></article>
+        </div>
+        <div class="panel quick-panel"><div><h2>Kerjaan hari ini</h2></div><div class="quick-actions"><button class="quick-action" data-goto="products"><span>＋</span>Tambah Produk</button><button class="quick-action" data-goto="inventory"><span>⇄</span>Barang Masuk</button><button class="quick-action" data-goto="pos"><span>▣</span>Buka Kasir</button><button class="quick-action" data-goto="store"><span>⌂</span>Lihat Katalog</button></div></div>
+      </section>
+
+      <section class="page" id="page-products">
+        <div class="page-heading"><div><h1>Data Produk</h1></div><button class="btn btn-primary" id="addProductBtn">＋ Tambah Produk</button></div>
+        <div class="panel"><div class="toolbar"><input class="input search-input" id="productSearch" placeholder="Cari nama atau kode produk..."><select class="input compact-input" id="categoryFilter"><option value="all">Semua kategori</option></select></div><div id="productsTable" class="table-wrap"></div></div>
+      </section>
+
+      <section class="page" id="page-inventory">
+        <div class="page-heading"><div><h1>Inventaris</h1></div><button class="btn btn-primary" id="stockActionBtn">＋ Catat Pergerakan</button></div>
+        <div class="mini-stats"><div class="mini-stat"><span>Stok Menipis</span><strong id="lowStockCount">0</strong></div><div class="mini-stat"><span>Segera Expired (≤ 30 hari)</span><strong id="expiringCount">0</strong></div><div class="mini-stat"><span>Riwayat Pergerakan</span><strong id="movementCount">0</strong></div></div>
+        <div class="panel"><div class="panel-heading"><div><h2>Riwayat Barang Masuk & Keluar</h2></div></div><div id="movementsTable" class="table-wrap"></div></div>
+        <div class="panel spaced-panel"><div class="panel-heading"><div><h2>Pemantauan Expired</h2></div></div><div id="expiryTable" class="table-wrap"></div></div>
+      </section>
+
+      <section class="page" id="page-pos">
+        <div class="page-heading"><div><h1>Kasir</h1></div><span class="status-pill">Mode kasir</span></div>
+        <div class="pos-layout"><div class="panel"><div class="toolbar"><input class="input search-input" id="posSearch" placeholder="Cari produk untuk ditambahkan..."></div><div class="pos-products" id="posProducts"></div></div><div class="panel cart-panel"><div class="panel-heading"><div><h2>Keranjang</h2><p class="muted" id="cartCount">0 item</p></div><button class="text-button" id="clearCart">Kosongkan</button></div><div id="cartItems" class="cart-items"></div><div class="cart-summary"><div><span>Subtotal</span><strong id="cartSubtotal">Rp0</strong></div><div class="total-row"><span>Total</span><strong id="cartTotal">Rp0</strong></div><label class="field-label" for="cashReceived">Uang diterima</label><input class="input" type="number" min="0" id="cashReceived" required placeholder="Masukkan jumlah uang yang diterima"><div class="change-row"><span id="cashDifferenceLabel">Kembalian</span><strong id="cashChange">Rp0</strong></div><button class="btn btn-primary btn-full" id="checkoutBtn">Selesaikan Transaksi</button></div></div></div>
+      </section>
+
+      <section class="page" id="page-transactions">
+        <div class="page-heading"><div><h1>Transaksi</h1></div><button class="btn btn-primary" data-goto="pos">＋ Transaksi Baru</button></div>
+        <div class="panel"><div class="toolbar"><input class="input search-input" id="transactionSearch" placeholder="Cari nomor transaksi..."></div><div id="transactionsTable" class="table-wrap"></div></div>
+      </section>
+
+      <section class="page" id="page-reports">
+        <div class="page-heading"><div><h1>Laporan</h1></div></div>
+        <div class="stat-grid report-stats"><article class="stat-card"><div class="stat-top"><span>Total Pendapatan</span><span class="stat-icon green">↗</span></div><strong id="reportRevenue">Rp0</strong><small>Seluruh transaksi</small></article><article class="stat-card"><div class="stat-top"><span>Total Modal Terjual</span><span class="stat-icon blue">◈</span></div><strong id="reportCost">Rp0</strong><small>HPP barang terjual</small></article><article class="stat-card"><div class="stat-top"><span>Estimasi Laba Kotor</span><span class="stat-icon orange">◆</span></div><strong id="reportProfit">Rp0</strong><small>Pendapatan dikurangi modal</small></article><article class="stat-card"><div class="stat-top"><span>Kerugian Tercatat</span><span class="stat-icon red">↘</span></div><strong id="reportLoss">Rp0</strong><small>Barang rusak / expired</small></article></div>
+        <div class="panel"><div class="panel-heading"><div><h2>Ringkasan Penjualan</h2></div></div><div id="reportSummary" class="report-summary"></div></div>
+      </section>
+
+      <section class="page" id="page-profile">
+        <div class="page-heading"><div><p class="eyebrow">AKUN</p><h1>Profil &amp; Pengaturan</h1></div></div>
+        <div class="profile-layout">
+          <article class="profile-summary-card">
+            <div class="profile-avatar-wrap">
+              <div class="profile-avatar" id="profileAvatar"><span id="profileInitials">A</span><img id="profileAvatarImage" alt="" hidden></div>
+              <input id="profileAvatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <button class="avatar-overlay-button profile-avatar-edit" id="chooseAvatarButton" type="button" title="Pilih foto profil" aria-label="Pilih foto profil">+</button>
+              <button class="avatar-overlay-button profile-avatar-remove" id="removeAvatarButton" type="button" title="Hapus foto profil" aria-label="Hapus foto profil" hidden>×</button>
+            </div>
+            <p class="avatar-message" id="avatarMessage" role="status" aria-live="polite">PNG, JPG, atau WebP · maks. 2 MB</p>
+            <h2 id="profileDisplayName">Admin</h2>
+            <p id="profileEmailDisplay"></p>
+            <span class="profile-role" id="profileRole">Akun</span>
+            <button class="btn profile-signout" id="signOutButtonProfile" type="button">Keluar dari akun</button>
+          </article>
+          <div class="profile-settings">
+            <article class="profile-panel">
+              <div class="panel-heading"><div><h2>Informasi profil</h2><p class="muted">Perbarui nama dan detail toko.</p></div></div>
+              <form id="profileForm" class="profile-form">
+                <div class="profile-fields">
+                  <div class="form-field"><label for="profileName">Nama lengkap</label><input class="input" id="profileName" name="full_name" type="text" maxlength="100" required></div>
+                  <div class="form-field"><label for="profileEmail">Email akun</label><input class="input" id="profileEmail" type="email" readonly></div>
+                  <div class="form-field"><label for="profilePhone">Nomor telepon</label><input class="input" id="profilePhone" name="phone" type="tel" maxlength="30" autocomplete="tel"></div>
+                  <div class="form-field"><label for="profileStoreName">Nama toko</label><input class="input" id="profileStoreName" name="store_name" type="text" maxlength="100"></div>
+                </div>
+                <p class="profile-message" id="profileSaveMessage" role="status" aria-live="polite"></p>
+                <button class="btn btn-primary" id="saveProfileButton" type="submit">Simpan profil</button>
+              </form>
+            </article>
+            <article class="profile-panel">
+              <div class="panel-heading"><div><h2>Keamanan akun</h2><p class="muted">Ganti kata sandi akun Supabase.</p></div></div>
+              <form id="passwordForm" class="profile-form">
+                <div class="profile-fields">
+                  <div class="form-field"><label for="newPassword">Kata sandi baru</label><input class="input" id="newPassword" name="new_password" type="password" minlength="8" autocomplete="new-password" required></div>
+                  <div class="form-field"><label for="confirmPassword">Ulangi kata sandi</label><input class="input" id="confirmPassword" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></div>
+                </div>
+                <p class="profile-message" id="passwordSaveMessage" role="status" aria-live="polite"></p>
+                <button class="btn btn-secondary" id="savePasswordButton" type="submit">Perbarui kata sandi</button>
+              </form>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-store">
+        <div class="store-hero"><div><h1>Barang-barang<br>pilihan toko.</h1></div><div class="store-graphic" aria-hidden="true">✳</div></div>
+        <div class="page-heading store-heading"><div><h1>Semua Produk</h1></div><div class="store-actions"><input class="input store-search" id="storeSearch" placeholder="Cari produk..."><button class="btn btn-secondary guest-only" id="adminLoginFromCatalog" type="button">Masuk admin</button></div></div>
+        <div class="store-products" id="storeProducts"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-heading"><div><h2 id="modalTitle">Form</h2></div><button class="close-modal" id="closeModal" aria-label="Tutup">×</button></div><div id="modalBody"></div></div></div>
+  <div id="receiptArea" class="receipt-area"></div>
+  <div class="toast" id="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/store-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
