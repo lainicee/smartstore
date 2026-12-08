@@ -88,10 +88,10 @@ const statusStock = p => p.stock<=0?'<span class="badge badge-red">Habis</span>'
 const empty = msg => `<div class="empty-state">${msg}</div>`;
 function syncSidebarToggle(){const guestMode=document.body.classList.contains('guest-mode'),expanded=!guestMode&&(window.matchMedia('(max-width: 760px)').matches?$('#sidebar').classList.contains('open'):!document.body.classList.contains('sidebar-collapsed'));const button=$('#mobileMenu'),sidebar=$('#sidebar');button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',expanded?'Sembunyikan navigasi':'Tampilkan navigasi');button.title=button.getAttribute('aria-label');sidebar.inert=!expanded;sidebar.setAttribute('aria-hidden',String(!expanded))}
 function toggleSidebar(){if(window.matchMedia('(max-width: 760px)').matches){$('#sidebar').classList.toggle('open')}else{const collapsed=document.body.classList.toggle('sidebar-collapsed');localStorage.setItem('smartstore_sidebarCollapsed',String(collapsed))}syncSidebarToggle()}
-function showSignIn(message=''){guestCatalogMode=false;document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=false;$('#authError').textContent=message;$('#adminPassword').value='';$('#adminLoginSubmit').disabled=!window.supabaseClient;syncSidebarToggle()}
-function showCloudStatus(error){guestCatalogMode=false;document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#authScreen').hidden=true;$('#cloudStatusScreen').hidden=false;$('#cloudStatusTitle').textContent=error?'Data toko belum bisa dimuat':'Menghubungkan data toko';$('#cloudStatusMessage').textContent=error?`Supabase: ${describeError(error)}. Periksa setup di README, lalu coba lagi.`:'Memuat data tersimpan dari Supabase...';$('#retryCloudLoadButton').hidden=!error;syncSidebarToggle()}
+function showSignIn(message=''){guestCatalogMode=false;document.body.classList.add('auth-view');document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=false;$('#authError').textContent=message;$('#adminPassword').value='';$('#adminLoginSubmit').disabled=!window.supabaseClient;syncSidebarToggle()}
+function showCloudStatus(error){guestCatalogMode=false;document.body.classList.add('auth-view');document.body.classList.remove('guest-mode');$('#appShell').hidden=true;$('#authScreen').hidden=true;$('#cloudStatusScreen').hidden=false;$('#cloudStatusTitle').textContent=error?'Data toko belum bisa dimuat':'Menghubungkan data toko';$('#cloudStatusMessage').textContent=error?`Supabase: ${describeError(error)}. Periksa setup di README, lalu coba lagi.`:'Memuat data tersimpan dari Supabase...';$('#retryCloudLoadButton').hidden=!error;syncSidebarToggle()}
 function setActivePage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#pageCrumb').textContent=({dashboard:'Dashboard',alerts:'Peringatan',products:'Data Produk',inventory:'Inventaris',pos:'Kasir / POS',transactions:'Transaksi',reports:'Laporan',profile:'Profil & Pengaturan',store:'Lihat Toko'})[name]||name;$('#sidebar').classList.remove('open');syncSidebarToggle();renderAll();if(name==='profile'){renderProfile();if(authSession?.user)refreshProfileAvatar(authSession.user)}window.scrollTo(0,0)}
-function showPage(name){if(!authSession&&name!=='store'){showSignIn();return}if(authSession&&(!cloudStoreReady||cloudStoreOwnerId!==authSession.user.id)){showCloudStatus();return}if(!authSession){guestCatalogMode=true;document.body.classList.add('guest-mode')}else{guestCatalogMode=false;document.body.classList.remove('guest-mode')}$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=true;$('#appShell').hidden=false;setActivePage(name)}
+function showPage(name){if(!authSession&&name!=='store'){showSignIn();return}if(authSession&&(!cloudStoreReady||cloudStoreOwnerId!==authSession.user.id)){showCloudStatus();return}if(!authSession){guestCatalogMode=true;document.body.classList.add('guest-mode')}else{guestCatalogMode=false;document.body.classList.remove('guest-mode')}document.body.classList.remove('auth-view');$('#cloudStatusScreen').hidden=true;$('#authScreen').hidden=true;$('#appShell').hidden=false;setActivePage(name)}
 function loadStoreData(user){
   if(cloudStoreReady&&cloudStoreOwnerId===user.id){showPage('dashboard');return Promise.resolve()}
   if(cloudLoadPromise&&cloudLoadUserId===user.id)return cloudLoadPromise;
@@ -368,6 +368,25 @@ function printReceipt(tx){
   $('#receiptArea').innerHTML=`<h2>SMARTSTORE</h2><hr><p>No: ${tx.id}</p><p>Tanggal: ${dateLabel(tx.date)}</p><hr>${tx.items.map(i=>`<div><div>${i.name} x${i.qty}</div><div class="receipt-line"><span>${rupiah(i.price)} / unit</span><b>${rupiah(i.qty*i.price)}</b></div></div>`).join('')}<hr><div class="receipt-line"><b>TOTAL TAGIHAN</b><b>${rupiah(tx.total)}</b></div><div class="receipt-line"><span>Uang diterima saat checkout</span><span>${rupiah(received)}</span></div><div class="receipt-line"><span>Kembalian saat checkout</span><span>${rupiah(change)}</span></div>${paymentRows}<div class="receipt-line"><b>Total dibayar</b><b>${rupiah(totalPaid(tx))}</b></div><div class="receipt-line"><b>Status</b><b>${due?'BELUM LUNAS':'LUNAS'}</b></div>${due?`<div class="receipt-line"><b>Sisa tagihan</b><b>${rupiah(due)}</b></div><p class="receipt-warning">PEMBAYARAN BELUM LUNAS. SISA TAGIHAN HARUS DIBAYAR.</p>`:''}<hr><p class="receipt-center">Terima kasih!</p>`;
   window.print();
 }
+function applyTheme(theme){
+  const dark=theme==='dark';
+  document.body.classList.toggle('dark-theme',dark);
+  const toggle=$('#themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
+  if(toggle){
+    toggle.setAttribute('aria-pressed',String(dark));
+    toggle.setAttribute('aria-label',dark?'Aktifkan mode terang':'Aktifkan mode gelap');
+    toggle.setAttribute('title',dark?'Aktifkan mode terang':'Aktifkan mode gelap');
+    toggle.querySelector('.theme-toggle-icon').textContent=dark?'☀':'☾';
+  }
+  const authToggle=$('#authThemeToggle');
+  if(authToggle){
+    authToggle.setAttribute('aria-pressed',String(dark));
+    authToggle.setAttribute('aria-label',dark?'Aktifkan mode terang':'Aktifkan mode gelap');
+    authToggle.setAttribute('title',dark?'Aktifkan mode terang':'Aktifkan mode gelap');
+    authToggle.querySelector('span').textContent=dark?'☀':'☾';
+  }
+  if(meta)meta.setAttribute('content',dark?'#101914':'#17352b');
+}
 function bindEvents(){
   document.addEventListener('click',async e=>{
     const nav=e.target.closest('[data-page]');
@@ -408,6 +427,16 @@ function bindEvents(){
   window.addEventListener('resize',syncSidebarToggle);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&authSession?.user)refreshProfileAvatar(authSession.user)});
   $('#notificationButton').onclick=()=>showPage('alerts');
+  $('#themeToggle').onclick=()=>{
+    const next=document.body.classList.contains('dark-theme')?'light':'dark';
+    localStorage.setItem('smartstore_theme',next);
+    applyTheme(next);
+  };
+  $('#authThemeToggle').onclick=()=>{
+    const next=document.body.classList.contains('dark-theme')?'light':'dark';
+    localStorage.setItem('smartstore_theme',next);
+    applyTheme(next);
+  };
   $('#adminLoginForm').addEventListener('submit',handleAdminLogin);
   $('#openGuestCatalog').onclick=()=>showPage('store');
   $('#adminLoginFromCatalog').onclick=()=>showSignIn();
@@ -421,4 +450,6 @@ function bindEvents(){
   $('#profileAvatarInput').addEventListener('change',uploadProfileAvatar);
   $('#removeAvatarButton').onclick=removeProfileAvatar;
 }
+document.body.classList.add('auth-view');
+applyTheme(localStorage.getItem('smartstore_theme')==='dark'?'dark':'light');
 if(localStorage.getItem('smartstore_sidebarCollapsed')==='true')document.body.classList.add('sidebar-collapsed');bindEvents();syncSidebarToggle();initializeAuthentication();
